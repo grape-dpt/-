@@ -34,7 +34,7 @@ export function PreferencesManager({
         <div className="panel-heading">
           <div>
             <h2>已关注对象</h2>
-            <p>这些关注会直接影响首页排序与简报优先级。</p>
+            <p>这些关注会直接影响首页排序、简报优先级与推荐理由。</p>
           </div>
         </div>
         <div className="chip-grid">
@@ -62,7 +62,7 @@ export function PreferencesManager({
         <div className="panel-heading">
           <div>
             <h2>快速添加关注</h2>
-            <p>先从常见公司、模型与主题开始，后续再扩展。</p>
+            <p>先从常见公司、模型与主题开始，后续再逐步扩展。</p>
           </div>
         </div>
         <div className="chip-grid">
@@ -90,7 +90,7 @@ export function PreferencesManager({
         <div className="panel-heading">
           <div>
             <h2>关键词</h2>
-            <p>适合追踪发布会、API 价格变化、开源等主题。</p>
+            <p>适合追踪发布会、API 价格变化、开源计划等主题。</p>
           </div>
         </div>
         <form
@@ -136,7 +136,7 @@ export function PreferencesManager({
         <div className="panel-heading">
           <div>
             <h2>来源管理</h2>
-            <p>第一版只支持系统内置来源，可启用或停用。</p>
+            <p>第一版只支持系统内置来源，你可以按需启用或停用。</p>
           </div>
         </div>
         <div className="source-list">

@@ -12,10 +12,15 @@ import {
   type AppRepository,
   createDefaultUserState
 } from "@/lib/server/repository";
+import type { Clock } from "@/lib/clock";
+import { systemClock } from "@/lib/clock";
 import { availableEntities } from "@/lib/seed-data";
 
 export class UserStateService {
-  constructor(private readonly repository: AppRepository) {}
+  constructor(
+    private readonly repository: AppRepository,
+    private readonly clock: Clock = systemClock
+  ) {}
 
   async ensureUserContext(email: string) {
     await this.repository.ensureUser(email);
@@ -109,10 +114,10 @@ export class UserStateService {
   async addFeedback(email: string, eventId: string, type: FeedbackAction["type"]) {
     const state = await this.getUserState(email);
     const feedback: FeedbackAction = {
-      id: `${type}-${eventId}-${Date.now()}`,
+      id: `${type}-${eventId}-${this.clock.nowMs()}`,
       eventId,
       type,
-      createdAt: new Date().toISOString()
+      createdAt: this.clock.nowIso()
     };
 
     await this.repository.saveUserState(email, {

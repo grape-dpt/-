@@ -29,7 +29,7 @@ export function AppShell({
           <span className="brand-mark">AI</span>
           <div>
             <p className="brand-title">AI 情报台</p>
-            <p className="brand-subtitle">个人中文简报工作台</p>
+            <p className="brand-subtitle">个人 AI 中文简报工作台</p>
           </div>
         </div>
 
@@ -52,7 +52,7 @@ export function AppShell({
             <span>{sessionEmail ? "魔法链接已验证" : "正在使用演示账户查看默认个性化结果"}</span>
           </div>
           <Link className="secondary-link" href="/login">
-            {sessionEmail ? "切换登录邮箱" : "登录并保存到个人数据库"}
+            {sessionEmail ? "切换登录邮箱" : "登录并保存个人偏好"}
           </Link>
         </div>
       </aside>

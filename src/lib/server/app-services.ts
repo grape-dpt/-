@@ -1,14 +1,19 @@
 import { Pool } from "pg";
 
+import { systemClock } from "@/lib/clock";
 import { demoEmail, demoTrackedEntities, demoTrackedKeywords } from "@/lib/seed-data";
 import { AuthService } from "@/lib/server/auth-service";
+import { ContentSchedulerService } from "@/lib/server/content-scheduler";
+import { createMagicLinkEmailDelivery } from "@/lib/server/email-delivery";
 import { InMemoryAppRepository } from "@/lib/server/in-memory-repository";
 import { PostgresAppRepository } from "@/lib/server/postgres-repository";
 import type { AppRepository } from "@/lib/server/repository";
 import { UserStateService } from "@/lib/server/user-state-service";
 
 declare global {
+  var __aiIntelClock__: typeof systemClock | undefined;
   var __aiIntelRepository__: AppRepository | undefined;
+  var __aiIntelContentScheduler__: ContentSchedulerService | undefined;
 }
 
 function createRepository() {
@@ -32,12 +37,30 @@ export function getAppRepository() {
   return global.__aiIntelRepository__;
 }
 
+export function getAppClock() {
+  if (!global.__aiIntelClock__) {
+    global.__aiIntelClock__ = systemClock;
+  }
+
+  return global.__aiIntelClock__;
+}
+
 export function getAuthService() {
-  return new AuthService(getAppRepository());
+  return new AuthService(getAppRepository(), createMagicLinkEmailDelivery());
 }
 
 export function getUserStateService() {
-  return new UserStateService(getAppRepository());
+  return new UserStateService(getAppRepository(), getAppClock());
+}
+
+export function getContentSchedulerService() {
+  if (!global.__aiIntelContentScheduler__) {
+    global.__aiIntelContentScheduler__ = new ContentSchedulerService(getAppRepository(), {
+      clock: getAppClock()
+    });
+  }
+
+  return global.__aiIntelContentScheduler__;
 }
 
 export async function ensureDemoUserState() {

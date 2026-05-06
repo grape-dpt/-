@@ -5,7 +5,8 @@ import type {
   PreferenceProfile,
   SourcePlatform,
   TrackedEntity,
-  TrackedKeyword
+  TrackedKeyword,
+  GeneratedSnapshot
 } from "@/lib/types";
 
 export interface UserRecord {
@@ -28,6 +29,8 @@ export interface UserStateRecord {
   feedback: FeedbackAction[];
 }
 
+export type GeneratedSnapshotRecord = GeneratedSnapshot;
+
 export interface AppRepository {
   ensureUser(email: string, now?: string): Promise<UserRecord>;
   listUsers(): Promise<UserRecord[]>;
@@ -37,6 +40,8 @@ export interface AppRepository {
   listMagicLinkSessions(): Promise<MagicLinkSessionRecord[]>;
   getUserState(email: string): Promise<UserStateRecord>;
   saveUserState(email: string, state: UserStateRecord): Promise<void>;
+  getLatestGeneratedSnapshot(): Promise<GeneratedSnapshotRecord | null>;
+  saveGeneratedSnapshot(snapshot: GeneratedSnapshotRecord): Promise<void>;
 }
 
 export const allSourcePlatforms: SourcePlatform[] = [

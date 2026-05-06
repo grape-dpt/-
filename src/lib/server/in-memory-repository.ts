@@ -1,10 +1,9 @@
 import { randomUUID } from "crypto";
 
-import type { FeedbackAction } from "@/lib/types";
-
 import {
   type AppRepository,
   createDefaultUserState,
+  type GeneratedSnapshotRecord,
   type MagicLinkSessionRecord,
   type UserRecord,
   type UserStateRecord
@@ -14,6 +13,7 @@ export class InMemoryAppRepository implements AppRepository {
   private readonly users = new Map<string, UserRecord>();
   private readonly sessions = new Map<string, MagicLinkSessionRecord>();
   private readonly userStates = new Map<string, UserStateRecord>();
+  private latestGeneratedSnapshot: GeneratedSnapshotRecord | null = null;
 
   async ensureUser(email: string, now = new Date().toISOString()) {
     const existing = this.users.get(email);
@@ -74,5 +74,13 @@ export class InMemoryAppRepository implements AppRepository {
 
   async saveUserState(email: string, state: UserStateRecord) {
     this.userStates.set(email, state);
+  }
+
+  async getLatestGeneratedSnapshot() {
+    return this.latestGeneratedSnapshot;
+  }
+
+  async saveGeneratedSnapshot(snapshot: GeneratedSnapshotRecord) {
+    this.latestGeneratedSnapshot = snapshot;
   }
 }

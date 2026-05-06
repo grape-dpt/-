@@ -7,7 +7,7 @@ export default async function PreferencesPage() {
 
   return (
     <AppShell
-      subtitle="手动定义你关心的公司、模型、主题与关键词，同时允许系统根据行为持续微调。"
+      subtitle="手动定义你关心的公司、模型、主题与关键词，并让系统根据行为持续微调排序。"
       title="关注偏好"
     >
       <PreferencesManager preferences={data.preferences} presets={listAvailableEntities()} />

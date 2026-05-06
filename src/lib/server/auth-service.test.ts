@@ -34,7 +34,8 @@ describe("AuthService", () => {
       origin: "http://localhost:3000",
       now: "2026-05-05T09:00:00.000Z"
     });
-    const token = new URL(issued.previewUrl).searchParams.get("token");
+    expect(issued.previewUrl).toBeTruthy();
+    const token = new URL(issued.previewUrl!).searchParams.get("token");
 
     expect(token).toBeTruthy();
 

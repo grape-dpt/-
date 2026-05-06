@@ -5,73 +5,22 @@ import type { FeedbackAction, TrackedEntity, TrackedKeyword } from "@/lib/types"
 import {
   allSourcePlatforms,
   type AppRepository,
-  createDefaultUserState,
+  type GeneratedSnapshotRecord,
   type MagicLinkSessionRecord,
   type UserRecord,
   type UserStateRecord
 } from "@/lib/server/repository";
-
-const schemaSql = `
-CREATE TABLE IF NOT EXISTS app_users (
-  id TEXT PRIMARY KEY,
-  email TEXT UNIQUE NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS magic_link_sessions (
-  id TEXT PRIMARY KEY,
-  email TEXT NOT NULL,
-  token_hash TEXT UNIQUE NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL,
-  expires_at TIMESTAMPTZ NOT NULL,
-  consumed_at TIMESTAMPTZ NULL
-);
-
-CREATE TABLE IF NOT EXISTS user_tracked_entities (
-  user_email TEXT NOT NULL,
-  entity_id TEXT NOT NULL,
-  label TEXT NOT NULL,
-  kind TEXT NOT NULL,
-  PRIMARY KEY (user_email, entity_id)
-);
-
-CREATE TABLE IF NOT EXISTS user_tracked_keywords (
-  user_email TEXT NOT NULL,
-  keyword_id TEXT NOT NULL,
-  keyword TEXT NOT NULL,
-  PRIMARY KEY (user_email, keyword_id)
-);
-
-CREATE TABLE IF NOT EXISTS user_source_toggles (
-  user_email TEXT NOT NULL,
-  platform TEXT NOT NULL,
-  enabled BOOLEAN NOT NULL,
-  PRIMARY KEY (user_email, platform)
-);
-
-CREATE TABLE IF NOT EXISTS user_feedback_actions (
-  id TEXT PRIMARY KEY,
-  user_email TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  type TEXT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL
-);
-`;
+import { PostgresSchemaInitializer } from "@/lib/server/postgres-init";
 
 export class PostgresAppRepository implements AppRepository {
-  private schemaReady: Promise<void> | null = null;
+  private readonly initializer: PostgresSchemaInitializer;
 
-  constructor(private readonly pool: Pool) {}
-
-  private async ensureSchema() {
-    if (!this.schemaReady) {
-      this.schemaReady = this.pool.query(schemaSql).then(() => undefined);
-    }
-    await this.schemaReady;
+  constructor(private readonly pool: Pool) {
+    this.initializer = new PostgresSchemaInitializer(pool);
   }
 
   private async withClient<T>(run: (client: PoolClient) => Promise<T>) {
-    await this.ensureSchema();
+    await this.initializer.ensureInitialized();
     const client = await this.pool.connect();
     try {
       return await run(client);
@@ -116,7 +65,7 @@ export class PostgresAppRepository implements AppRepository {
   }
 
   async listUsers() {
-    await this.ensureSchema();
+    await this.initializer.ensureInitialized();
     const result = await this.pool.query<UserRecord>(
       "SELECT id, email, created_at AS \"createdAt\" FROM app_users ORDER BY created_at ASC"
     );
@@ -124,7 +73,7 @@ export class PostgresAppRepository implements AppRepository {
   }
 
   async saveMagicLinkSession(session: MagicLinkSessionRecord) {
-    await this.ensureSchema();
+    await this.initializer.ensureInitialized();
     await this.pool.query(
       `INSERT INTO magic_link_sessions (id, email, token_hash, created_at, expires_at, consumed_at)
        VALUES ($1, $2, $3, $4, $5, $6)`,
@@ -140,7 +89,7 @@ export class PostgresAppRepository implements AppRepository {
   }
 
   async findMagicLinkSessionByTokenHash(tokenHash: string) {
-    await this.ensureSchema();
+    await this.initializer.ensureInitialized();
     const result = await this.pool.query<MagicLinkSessionRecord>(
       `SELECT id, email, token_hash AS "tokenHash", created_at AS "createdAt",
               expires_at AS "expiresAt", consumed_at AS "consumedAt"
@@ -152,7 +101,7 @@ export class PostgresAppRepository implements AppRepository {
   }
 
   async markMagicLinkConsumed(id: string, consumedAt: string) {
-    await this.ensureSchema();
+    await this.initializer.ensureInitialized();
     await this.pool.query("UPDATE magic_link_sessions SET consumed_at = $2 WHERE id = $1", [
       id,
       consumedAt
@@ -160,7 +109,7 @@ export class PostgresAppRepository implements AppRepository {
   }
 
   async listMagicLinkSessions() {
-    await this.ensureSchema();
+    await this.initializer.ensureInitialized();
     const result = await this.pool.query<MagicLinkSessionRecord>(
       `SELECT id, email, token_hash AS "tokenHash", created_at AS "createdAt",
               expires_at AS "expiresAt", consumed_at AS "consumedAt"
@@ -172,7 +121,7 @@ export class PostgresAppRepository implements AppRepository {
 
   async getUserState(email: string) {
     await this.ensureUser(email);
-    await this.ensureSchema();
+    await this.initializer.ensureInitialized();
 
     const [trackedEntities, trackedKeywords, sourceToggles, feedback] = await Promise.all([
       this.pool.query<TrackedEntity>(
@@ -266,5 +215,40 @@ export class PostgresAppRepository implements AppRepository {
         throw error;
       }
     });
+  }
+
+  async getLatestGeneratedSnapshot() {
+    await this.initializer.ensureInitialized();
+    const result = await this.pool.query<GeneratedSnapshotRecord>(
+      `SELECT id,
+              generated_at AS "generatedAt",
+              snapshot_at AS "snapshotAt",
+              snapshot_date AS "snapshotDate",
+              source_items AS "sourceItems",
+              daily_brief AS "dailyBrief",
+              weekly_brief AS "weeklyBrief"
+       FROM generated_snapshots
+       ORDER BY generated_at DESC
+       LIMIT 1`
+    );
+    return result.rows[0] ?? null;
+  }
+
+  async saveGeneratedSnapshot(snapshot: GeneratedSnapshotRecord) {
+    await this.initializer.ensureInitialized();
+    await this.pool.query(
+      `INSERT INTO generated_snapshots (
+         id, generated_at, snapshot_at, snapshot_date, source_items, daily_brief, weekly_brief
+       ) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb)`,
+      [
+        snapshot.id,
+        snapshot.generatedAt,
+        snapshot.snapshotAt,
+        snapshot.snapshotDate,
+        JSON.stringify(snapshot.sourceItems),
+        JSON.stringify(snapshot.dailyBrief),
+        JSON.stringify(snapshot.weeklyBrief)
+      ]
+    );
   }
 }

@@ -1,9 +1,17 @@
-import { getSessionEmail } from "@/lib/session";
-import { availableEntities, demoEmail, seedSourceItems } from "@/lib/seed-data";
-import { getAuthService, getUserStateService, ensureDemoUserState } from "@/lib/server/app-services";
 import { generateBrief } from "@/lib/briefs/generate";
 import { aggregateSourceItems } from "@/lib/intelligence/aggregate";
 import { rankEvents } from "@/lib/intelligence/rank";
+import { getSessionEmail } from "@/lib/session";
+import { availableEntities, demoEmail, seedSourceItems } from "@/lib/seed-data";
+import { fetchLiveSourceItems } from "@/lib/sources/live-source-items";
+import {
+  ensureDemoUserState,
+  getAppClock,
+  getAuthService,
+  getContentSchedulerService,
+  getUserStateService
+} from "@/lib/server/app-services";
+import { deriveSnapshotAt, formatSnapshotDate } from "@/lib/time";
 import type { SourcePlatform } from "@/lib/types";
 
 function getActiveEmail() {
@@ -13,6 +21,7 @@ function getActiveEmail() {
 export async function getDashboardData() {
   await ensureDemoUserState();
 
+  const clock = getAppClock();
   const email = getActiveEmail();
   const stateService = getUserStateService();
   await stateService.ensureUserContext(email);
@@ -23,42 +32,57 @@ export async function getDashboardData() {
       .map((toggle) => toggle.platform)
   );
 
-  const filteredItems = seedSourceItems.filter((item) =>
-    enabledPlatforms.has(item.source_platform)
+  const latestSnapshot = await getContentSchedulerService().getLatestSnapshot();
+  const sourceItems =
+    latestSnapshot?.sourceItems.length
+      ? latestSnapshot.sourceItems
+      : await fetchLiveSourceItems({
+          fallbackItems: seedSourceItems
+        });
+
+  const filteredItems = sourceItems.filter((item) => enabledPlatforms.has(item.source_platform));
+  const snapshotAt = deriveSnapshotAt(
+    filteredItems.map((item) => item.published_at),
+    latestSnapshot?.snapshotAt ?? clock.nowIso()
   );
   const events = aggregateSourceItems(filteredItems);
-  const rankedEvents = rankEvents(
-    events,
-    userState.preferences,
-    userState.feedback,
-    "2026-05-05T11:00:00.000Z"
-  );
+  const rankedEvents = rankEvents(events, userState.preferences, userState.feedback, snapshotAt);
+  const snapshotDate = formatSnapshotDate(snapshotAt);
 
-  const dailyBrief = await generateBrief({
-    cadence: "daily",
-    date: "2026-05-05",
-    events: rankedEvents.map((item) => item.event),
-    summarize: async (items) =>
-      `结论先看：${items
-        .slice(0, 2)
-        .map((item) => item.canonical_title)
-        .join("；")}。`
-  });
-  const weeklyBrief = await generateBrief({
-    cadence: "weekly",
-    date: "2026-05-05",
-    events: rankedEvents.map((item) => item.event),
-    summarize: async (items) =>
-      `本周最值得持续跟踪的是 ${items
-        .slice(0, 2)
-        .map((item) => item.entities[0] ?? item.canonical_title)
-        .join(" 与 ")}。`
-  });
+  const dailyBrief =
+    latestSnapshot?.snapshotDate === snapshotDate
+      ? latestSnapshot.dailyBrief
+      : await generateBrief({
+          cadence: "daily",
+          date: snapshotDate,
+          events: rankedEvents.map((item) => item.event),
+          summarize: async (items) =>
+            `先看结论：${items
+              .slice(0, 2)
+              .map((item) => item.canonical_title)
+              .join("；")}。`
+        });
+
+  const weeklyBrief =
+    latestSnapshot?.snapshotDate === snapshotDate
+      ? latestSnapshot.weeklyBrief
+      : await generateBrief({
+          cadence: "weekly",
+          date: snapshotDate,
+          events: rankedEvents.map((item) => item.event),
+          summarize: async (items) =>
+            `本周最值得持续跟踪的是 ${items
+              .slice(0, 2)
+              .map((item) => item.entities[0] ?? item.canonical_title)
+              .join("、")}。`
+        });
 
   return {
     rankedEvents,
     dailyBrief,
     weeklyBrief,
+    snapshotAt,
+    snapshotDate,
     preferences: userState.preferences,
     feedback: userState.feedback,
     activeEmail: email

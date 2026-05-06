@@ -20,7 +20,7 @@ export default async function EventDetailPage({
   const { event, reasons, score } = detail;
 
   return (
-    <AppShell subtitle="查看事件聚合、时间线与原始来源对照。" title={event.canonical_title}>
+    <AppShell subtitle="查看事件聚合结果、时间线与原始来源对照。" title={event.canonical_title}>
       <div className="detail-layout">
         <section className="panel">
           <div className="event-topline detail">
@@ -66,7 +66,7 @@ export default async function EventDetailPage({
             ))}
           </div>
           <div className="source-panel commentary">
-            <p className="source-panel-label">解读来源</p>
+            <p className="source-panel-label">中文解读 / 延伸分析</p>
             {event.commentary_items.map((item) => (
               <a className="source-link" href={item.url} key={item.id} rel="noreferrer" target="_blank">
                 <strong>{item.sourceName}</strong>

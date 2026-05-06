@@ -1,6 +1,8 @@
 import { randomUUID } from "crypto";
 
 import type { AppRepository } from "@/lib/server/repository";
+import type { MagicLinkEmailDelivery } from "@/lib/server/email-delivery";
+import { PreviewEmailDelivery } from "@/lib/server/email-delivery";
 import { hashMagicLinkToken } from "@/lib/server/repository";
 
 type RequestMagicLinkInput = {
@@ -10,7 +12,10 @@ type RequestMagicLinkInput = {
 };
 
 export class AuthService {
-  constructor(private readonly repository: AppRepository) {}
+  constructor(
+    private readonly repository: AppRepository,
+    private readonly emailDelivery: MagicLinkEmailDelivery = new PreviewEmailDelivery()
+  ) {}
 
   async requestMagicLink({ email, origin, now = new Date().toISOString() }: RequestMagicLinkInput) {
     await this.repository.ensureUser(email, now);
@@ -28,9 +33,17 @@ export class AuthService {
       consumedAt: null
     });
 
+    const verifyUrl = `${origin}/api/auth/verify?token=${token}`;
+    const delivery = await this.emailDelivery.sendMagicLink({
+      email,
+      subject: "AI 情报工作台登录链接",
+      verifyUrl
+    });
+
     return {
       email,
-      previewUrl: `${origin}/api/auth/verify?token=${token}`
+      previewUrl: delivery.previewUrl,
+      deliveryMode: delivery.mode
     };
   }
 

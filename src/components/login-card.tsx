@@ -11,7 +11,7 @@ export function LoginCard() {
     <div className="login-card">
       <h1>邮箱魔法链接登录</h1>
       <p>
-        第一版先用邮箱魔法链接完成登录。当前默认是预览投递模式，会直接返回一条可点击的登录链接；配置邮件服务后就可以切到正式发送。
+        第一版使用邮箱魔法链接完成登录。默认是预览投递模式，会直接返回一条可点击的登录链接；配置真实邮件服务后，会自动切换成正式发送。
       </p>
       <form
         className="login-form"
@@ -22,9 +22,12 @@ export function LoginCard() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email })
           });
-          const data = (await response.json()) as { message: string; previewUrl: string };
+          const data = (await response.json()) as {
+            message: string;
+            previewUrl: string | null;
+          };
           setMessage(data.message);
-          setPreviewUrl(data.previewUrl);
+          setPreviewUrl(data.previewUrl ?? null);
         }}
       >
         <input

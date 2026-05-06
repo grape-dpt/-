@@ -6,6 +6,7 @@ import { FiltersBar } from "@/components/filters-bar";
 import { contentTypeLabels } from "@/lib/labels";
 import { getDashboardData } from "@/lib/store";
 import { sourceCatalog } from "@/lib/source-catalog";
+import { isWithinWindow } from "@/lib/time";
 
 export default async function Home({
   searchParams
@@ -31,20 +32,20 @@ export default async function Home({
         ? item.event.commentary_items.some((source) => source.language === "zh")
         : item.event.origin_items.some((source) => source.language === "en")
       : true;
-    const latestTimestamp = new Date(item.event.latest_seen_at).getTime();
-    const byWindow =
-      searchParams?.window === "24h"
-        ? latestTimestamp >= new Date("2026-05-04T11:00:00.000Z").getTime()
-        : searchParams?.window === "7d"
-          ? latestTimestamp >= new Date("2026-04-28T11:00:00.000Z").getTime()
-          : true;
+    const byWindow = isWithinWindow(
+      item.event.latest_seen_at,
+      searchParams?.window === "24h" || searchParams?.window === "7d"
+        ? searchParams.window
+        : undefined,
+      data.snapshotAt
+    );
 
     return byTopic && bySource && byImportance && byLanguage && byWindow;
   });
 
   return (
     <AppShell
-      subtitle="把原始来源与中文解读并排放在一起，用更少时间掌握今天的 AI 重点。"
+      subtitle="把原始消息与中文解读并排整理，用更少时间掌握今天 AI 圈最值得看的更新。"
       title="情报流"
     >
       <div className="dashboard-grid">
@@ -52,7 +53,7 @@ export default async function Home({
           <div className="toolbar-strip">
             <div className="toolbar-search">搜索公司、模型、主题或关键词...</div>
             <div className="toolbar-meta">
-              <span>2026-05-05</span>
+              <span>{data.snapshotDate}</span>
               <span>中文优先</span>
               <span>个人工作台</span>
             </div>
@@ -181,7 +182,7 @@ export default async function Home({
             <div className="panel-heading">
               <div>
                 <h2>为你推荐</h2>
-                <p>基于你的关注对象与近期行为。</p>
+                <p>基于你的关注对象与近期阅读行为。</p>
               </div>
             </div>
             <div className="signal-list">
@@ -202,7 +203,7 @@ export default async function Home({
               <div className="coverage-bar">
                 <span />
               </div>
-              <small>当前系统会优先放大你关注的公司、模型、主题与关键词。</small>
+              <small>系统会优先放大你关注的公司、模型、主题与关键词信号。</small>
             </div>
           </section>
         </aside>

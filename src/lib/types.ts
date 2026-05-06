@@ -111,3 +111,13 @@ export interface WeeklyBrief {
   sections: BriefSection[];
   watchlist: string[];
 }
+
+export interface GeneratedSnapshot {
+  id: string;
+  generatedAt: string;
+  snapshotAt: string;
+  snapshotDate: string;
+  sourceItems: SourceItem[];
+  dailyBrief: DailyBrief;
+  weeklyBrief: WeeklyBrief;
+}

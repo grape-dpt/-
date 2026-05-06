@@ -8,7 +8,7 @@ export default async function BriefsPage() {
   const briefs = [data.dailyBrief, data.weeklyBrief];
 
   return (
-    <AppShell subtitle="按天和按周归档的中文 AI 内参，适合集中阅读。" title="简报">
+    <AppShell subtitle="按天与按周归档的中文 AI 简报，适合集中阅读和回看。" title="简报">
       <div className="briefs-grid">
         {briefs.map((brief) => (
           <article key={brief.id} className="panel brief-card">
